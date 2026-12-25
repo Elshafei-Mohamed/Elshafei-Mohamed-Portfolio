@@ -1,0 +1,47 @@
+{
+  // IMPORTANT: this must stay "1" — it is the name of the already-deployed
+  // Worker serving https://1.elshafeimohamed2005.workers.dev/. Deploying with
+  // this name updates that Worker in place instead of creating a second one.
+  "name": "1",
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "compatibility_date": "2026-10-09",
+
+  // Worker script: handles /api/* only. Everything else is served straight
+  // from the ./dist build output as static assets (asset-first routing).
+  "main": "./worker/index.js",
+
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // SPA behaviour, same as the current deployment: unknown paths serve
+    // index.html.
+    "not_found_handling": "single-page-application",
+    // /api/* always reaches the Worker script, even if a file with that path
+    // ever ends up in ./dist.
+    "run_worker_first": ["/api/*"],
+  },
+
+  // Replace database_id with the real value printed by:
+  //   npx wrangler d1 create portfolio-stats
+  // The placeholder below is fine for local development (wrangler dev uses a
+  // local SQLite database and never contacts Cloudflare).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "portfolio-stats",
+      "database_id": "e65cd083-42e5-4298-a1e5-7b2b13729f2b",
+    },
+  ],
+
+  // Abuse protection for POST /api/pageview: 30 increments per minute per
+  // visitor IP, per Cloudflare location. Ordinary browsing (one view per page
+  // load / refresh) is far below this; scripted flooding is not.
+  // Requires wrangler >= 4.36.0. Needs no Cloudflare dashboard setup.
+  "ratelimits": [
+    {
+      "name": "PAGEVIEW_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
+}

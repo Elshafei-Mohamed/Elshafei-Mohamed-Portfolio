@@ -105,6 +105,86 @@ textarea:focus-visible {
   animation: menuIn 0.15s ease-out both;
 }
 
+/* ── Statistic card tooltips (top-layer popover, portaled to body) ── */
+.stat-tooltip {
+  position: fixed;
+  inset: auto;
+  top: var(--tip-top, 0px);
+  left: var(--tip-left, 0px);
+  width: var(--tip-width, 340px);
+  margin: 0;
+  /* UA [popover] defaults to overflow: auto; the arrow/hover-bridge
+     pseudo-elements intentionally extend past the box and would otherwise
+     create an internal scrollbar. */
+  overflow: visible;
+  z-index: 60;
+  padding: 11px 14px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 10px;
+  background-color: var(--color-raised);
+  color: var(--color-secondary);
+  box-shadow:
+    0 0 0 1px rgb(224 141 79 / 0.05),
+    0 18px 38px -18px rgb(0 0 0 / 0.9);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out,
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete;
+  transition-behavior: allow-discrete;
+  pointer-events: auto;
+}
+
+.stat-tooltip:is(:popover-open, [data-open="true"]) {
+  opacity: 1;
+  transform: translateY(0);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* No-Popover-API fallback: visibility is driven by [data-open] */
+.stat-tooltip[data-fallback="true"] {
+  display: none;
+}
+.stat-tooltip[data-fallback="true"][data-open="true"] {
+  display: block;
+}
+
+/* Invisible bridge across the gap so the pointer can enter the tooltip */
+.stat-tooltip::before {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+
+/* Small arrow pointing back to the card; follows viewport flipping */
+.stat-tooltip::after {
+  content: "";
+  position: absolute;
+  left: var(--tip-arrow-x, 50%);
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+  background-color: var(--color-raised);
+  border-right: 1px solid var(--color-line-strong);
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+.stat-tooltip[data-placement="bottom"]::after {
+  bottom: auto;
+  top: -5px;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 1px solid var(--color-line-strong);
+  border-top: 1px solid var(--color-line-strong);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -116,5 +196,20 @@ textarea:focus-visible {
   .d4,
   .menu-in {
     animation: none;
+  }
+  .stat-tooltip {
+    transform: none;
+    transition:
+      opacity 100ms ease-out,
+      display 100ms allow-discrete,
+      overlay 100ms allow-discrete;
+    transition-behavior: allow-discrete;
+  }
+  .stat-tooltip:is(:popover-open, [data-open="true"]) {
+    transform: none;
+
+    @starting-style {
+      transform: none;
+    }
   }
 }
